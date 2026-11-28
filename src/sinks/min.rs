@@ -77,7 +77,7 @@ mod tests {
         for input in input {
             sink.sink(input);
         }
-        let min = sink.finalize().unwrap();
+        let min = sink.finalize().expect("sink has a minimum");
         assert_eq!(min, 0);
     }
 }

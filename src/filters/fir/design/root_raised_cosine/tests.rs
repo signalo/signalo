@@ -86,10 +86,10 @@ fn f32_near_singularity_uses_the_stable_limit() {
     // subtracts nearly equal terms, while the closed-form limit remains well conditioned.
     let singular_index = LEN / 2 + SPS;
     let pi = core::f32::consts::PI;
-    let expected = rolloff / core::f32::consts::SQRT_2
-        * ((1.0 + 2.0 / pi) * (pi / (4.0 * rolloff)).sin()
-            + (1.0 - 2.0 / pi) * (pi / (4.0 * rolloff)).cos())
-        * (SPS as f32).sqrt();
+    let samples_per_symbol = f32::from(u16::try_from(SPS).expect("SPS fits in u16"));
+    let carrier = (1.0 + 2.0 / pi) * (pi / (4.0 * rolloff)).sin()
+        + (1.0 - 2.0 / pi) * (pi / (4.0 * rolloff)).cos();
+    let expected = rolloff / core::f32::consts::SQRT_2 * carrier * samples_per_symbol.sqrt();
     assert_abs_diff_eq!(actual[singular_index], expected, epsilon = 1.0e-6);
 }
 

@@ -2,6 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+// The tests feed integer-valued ramps and parabolas into filter inputs, so
+// `i32`-to-`f32` conversions are inherent to the stimulus and are exact for
+// the small sample indices involved.
+#![allow(clippy::cast_precision_loss)]
+
 use alloc::vec;
 use alloc::vec::Vec;
 
@@ -91,7 +96,7 @@ macro_rules! ramp_response_test {
         #[test]
         fn $name() {
             let mut filter = ConvolveArray::<f32, $n>::central_difference();
-            let warm_up = $n - 1;
+            let warm_up = ($n - 1) as i32;
 
             for n in 0..=(warm_up + 8) {
                 let out = filter.filter(n as f32);
@@ -118,7 +123,7 @@ macro_rules! quadratic_input_test {
             // f(x) = x², f'(x) = 2x. Centre tap at M = (N-1)/2, output = 2*(n-M).
             let mut filter = ConvolveArray::<f32, $n>::central_difference();
             let m = ($n - 1) / 2;
-            let warm_up = $n - 1;
+            let warm_up = ($n - 1) as i32;
 
             for n in 0..=(warm_up + 8) {
                 let out = filter.filter((n * n) as f32);
@@ -147,7 +152,7 @@ fn central_difference_group_delay_n5() {
     let mut filter = ConvolveArray::<f32, 5>::central_difference();
     let y: Vec<f32> = [1.0_f32]
         .into_iter()
-        .chain(core::iter::repeat(0.0).take(5))
+        .chain(core::iter::repeat_n(0.0, 5))
         .map(|x| filter.filter(x))
         .collect();
     // Antisymmetry about M=2: y[n] = -y[2M - n] for 0 ≤ n ≤ 2M.

@@ -301,7 +301,8 @@ mod tests {
 
         // Feed values that should all fall into bin 0 (range [0, 2.5))
         for i in 0..10 {
-            let val = (i as f32) * 0.2; // [0.0, 0.2, 0.4, ..., 1.8]
+            let index = <f32 as From<u16>>::from(u16::try_from(i).expect("index fits in u16"));
+            let val = index * 0.2; // [0.0, 0.2, 0.4, ..., 1.8]
             histogram.sink(val);
         }
 

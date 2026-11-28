@@ -2,6 +2,10 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+// Window test fixtures index by sample number, so integral-to-float
+// conversions are inherent to the reference implementations.
+#![allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
+
 #[cfg(any(feature = "libm", feature = "std"))]
 use alloc::vec::Vec;
 
@@ -134,11 +138,11 @@ fn default_zero_window_panics() {
 fn config_new_weights_match_formula() {
     const N: usize = 8;
     let config = Config::<[f32; N]>::new();
-    for k in 0..N {
+    for (k, weight) in config.weights.iter().enumerate().take(N) {
         let k_f = k as f32;
         let n_f = N as f32;
         let expected = 1.0 - (2.0 * k_f / (n_f - 1.0) - 1.0).abs();
-        assert_abs_diff_eq!(config.weights[k], expected, epsilon = 1e-5);
+        assert_abs_diff_eq!(*weight, expected, epsilon = 1e-5);
     }
 }
 

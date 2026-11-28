@@ -112,10 +112,7 @@ mod tests {
             0.0, 1.0, 7.0, 2.0, 5.0, 8.0, 16.0, 3.0, 19.0, 6.0, 14.0, 9.0, 9.0, 17.0, 17.0, 4.0,
             12.0, 20.0, 20.0, 7.0,
         ];
-        let expected: Vec<_> = input
-            .iter()
-            .map(|unitless| Meter::new(unitless.clone()))
-            .collect();
+        let expected: Vec<_> = input.iter().map(|unitless| Meter::new(*unitless)).collect();
         let mut source: UnitSystem<_, Meter<f32>> = UnitSystem::from(Values::new(input));
         let mut subject = vec![];
         while let Some(value) = source.source() {

@@ -2,6 +2,10 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+// Window test fixtures index by sample number and FFT bin, so integral-to-float
+// conversions are inherent to the reference implementations.
+#![allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
+
 use std::vec::Vec;
 
 use approx::assert_abs_diff_eq;
@@ -29,13 +33,13 @@ fn bessel_i0_zero() {
 #[cfg(any(feature = "libm", feature = "std"))]
 #[test]
 fn bessel_i0_one() {
-    assert_abs_diff_eq!(bessel_i0(1.0f64), 1.266065877752008, epsilon = 1e-12);
+    assert_abs_diff_eq!(bessel_i0(1.0f64), 1.266_065_877_752_008, epsilon = 1e-12);
 }
 
 #[cfg(any(feature = "libm", feature = "std"))]
 #[test]
 fn bessel_i0_ten() {
-    assert_abs_diff_eq!(bessel_i0(10.0f64), 2815.716628466254, epsilon = 1e-10);
+    assert_abs_diff_eq!(bessel_i0(10.0f64), 2_815.716_628_466_254, epsilon = 1e-10);
 }
 
 #[cfg(any(feature = "libm", feature = "std"))]
@@ -83,7 +87,7 @@ fn periodicity() {
     let beta = 1.0f32;
     let config = Config::<f32, [f32; N]>::new(beta);
     let mut window = KaiserArray::<f32, N>::with_config(config);
-    let input: Vec<f32> = std::iter::repeat(1.0).take(3 * N).collect();
+    let input: Vec<f32> = std::iter::repeat_n(1.0, 3 * N).collect();
     let output: Vec<_> = input.iter().map(|&x| window.filter(x)).collect();
     for block in 0..3 {
         let start = block * N;
@@ -177,24 +181,24 @@ fn sidelobe_attenuation() {
 
     let two_pi = core::f64::consts::PI * 2.0;
     let mut magnitude = [0.0_f64; L / 2];
-    for bin in 0..(L / 2) {
+    for (bin, magnitude_bin) in magnitude.iter_mut().enumerate().take(L / 2) {
         let mut re = 0.0;
         let mut im = 0.0;
-        for k in 0..N {
+        for (k, weight) in weights.iter().enumerate().take(N) {
             let theta = two_pi * bin as f64 * k as f64 / L as f64;
-            re += weights[k] * theta.cos();
-            im += weights[k] * -(theta.sin());
+            re += weight * theta.cos();
+            im += weight * -(theta.sin());
         }
-        magnitude[bin] = (re * re + im * im).sqrt();
+        *magnitude_bin = (re * re + im * im).sqrt();
     }
 
     let main_peak = magnitude[0];
 
     let first_null = 5 * L / N;
     let mut side_peak = 0.0_f64;
-    for bin in (first_null + 1)..magnitude.len() {
-        if magnitude[bin] > side_peak {
-            side_peak = magnitude[bin];
+    for &value in &magnitude[(first_null + 1)..] {
+        if value > side_peak {
+            side_peak = value;
         }
     }
 

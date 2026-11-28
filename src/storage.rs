@@ -517,7 +517,7 @@ mod tests {
     // RingBuffer contract tests
     // ---------------------------------------------------------------------------
 
-    /// Runs the full RingBuffer contract against an arbitrary implementor.
+    /// Runs the full `RingBuffer` contract against an arbitrary implementor.
     ///
     /// The macro body is intentionally kept as a single expression block so
     /// the three instantiations below share identical logic without duplication.
@@ -697,7 +697,7 @@ mod tests {
         #[test]
         fn push_past_full_len_capacity_is_full() {
             let mut owned = FixedCircularBuffer::<i32, 3>::new();
-            let ring: &mut CircularBuffer<i32> = &mut *owned;
+            let ring: &mut CircularBuffer<i32> = &mut owned;
             ring.push_back(1);
             ring.push_back(2);
             ring.push_back(3);
@@ -710,7 +710,7 @@ mod tests {
         #[test]
         fn push_past_full_evicts_oldest() {
             let mut owned = FixedCircularBuffer::<i32, 3>::new();
-            let ring: &mut CircularBuffer<i32> = &mut *owned;
+            let ring: &mut CircularBuffer<i32> = &mut owned;
             ring.push_back(1);
             ring.push_back(2);
             ring.push_back(3);
@@ -721,7 +721,7 @@ mod tests {
         #[test]
         fn iter_yields_oldest_to_newest() {
             let mut owned = FixedCircularBuffer::<i32, 3>::new();
-            let ring: &mut CircularBuffer<i32> = &mut *owned;
+            let ring: &mut CircularBuffer<i32> = &mut owned;
             ring.push_back(1);
             ring.push_back(2);
             ring.push_back(3);
@@ -733,7 +733,7 @@ mod tests {
         #[test]
         fn clear_makes_empty() {
             let mut owned = FixedCircularBuffer::<i32, 3>::new();
-            let ring: &mut CircularBuffer<i32> = &mut *owned;
+            let ring: &mut CircularBuffer<i32> = &mut owned;
             ring.push_back(1);
             ring.push_back(2);
             ring.clear();
@@ -744,7 +744,7 @@ mod tests {
         #[test]
         fn front_and_back_correct() {
             let mut owned = FixedCircularBuffer::<i32, 3>::new();
-            let ring: &mut CircularBuffer<i32> = &mut *owned;
+            let ring: &mut CircularBuffer<i32> = &mut owned;
             ring.push_back(10);
             ring.push_back(20);
             ring.push_back(30);
@@ -755,7 +755,7 @@ mod tests {
         #[test]
         fn pop_front_removes_oldest() {
             let mut owned = FixedCircularBuffer::<i32, 3>::new();
-            let ring: &mut CircularBuffer<i32> = &mut *owned;
+            let ring: &mut CircularBuffer<i32> = &mut owned;
             ring.push_back(10);
             ring.push_back(20);
             ring.push_back(30);
@@ -767,7 +767,7 @@ mod tests {
         #[test]
         fn pop_back_removes_newest() {
             let mut owned = FixedCircularBuffer::<i32, 3>::new();
-            let ring: &mut CircularBuffer<i32> = &mut *owned;
+            let ring: &mut CircularBuffer<i32> = &mut owned;
             ring.push_back(10);
             ring.push_back(20);
             ring.push_back(30);
@@ -779,7 +779,7 @@ mod tests {
         #[test]
         fn as_slices_empty_yields_two_empty_slices() {
             let mut owned = FixedCircularBuffer::<i32, 3>::new();
-            let ring: &mut CircularBuffer<i32> = &mut *owned;
+            let ring: &mut CircularBuffer<i32> = &mut owned;
             assert_eq!(RingBuffer::as_slices(&ring), (&[][..], &[][..]));
             assert_eq!(RingBuffer::len(&ring), 0);
         }
@@ -787,7 +787,7 @@ mod tests {
         #[test]
         fn as_slices_contiguous_leaves_second_empty() {
             let mut owned = FixedCircularBuffer::<i32, 3>::new();
-            let ring: &mut CircularBuffer<i32> = &mut *owned;
+            let ring: &mut CircularBuffer<i32> = &mut owned;
             ring.push_back(1);
             ring.push_back(2);
             assert_eq!(RingBuffer::as_slices(&ring), (&[1, 2][..], &[][..]));
@@ -796,7 +796,7 @@ mod tests {
         #[test]
         fn as_slices_wrapped_splits_oldest_first() {
             let mut owned = FixedCircularBuffer::<i32, 3>::new();
-            let ring: &mut CircularBuffer<i32> = &mut *owned;
+            let ring: &mut CircularBuffer<i32> = &mut owned;
             ring.push_back(1);
             ring.push_back(2);
             ring.push_back(3);
@@ -809,7 +809,7 @@ mod tests {
         #[test]
         fn as_slices_concatenation_matches_iter() {
             let mut owned = FixedCircularBuffer::<i32, 3>::new();
-            let ring: &mut CircularBuffer<i32> = &mut *owned;
+            let ring: &mut CircularBuffer<i32> = &mut owned;
             ring.push_back(1);
             ring.push_back(2);
             ring.push_back(3);

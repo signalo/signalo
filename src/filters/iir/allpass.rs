@@ -214,7 +214,8 @@ mod tests {
             let mut out_ss = 0.0_f32;
 
             for n in 0..n_total {
-                let x = (2.0 * core::f32::consts::PI * freq * n as f32).sin();
+                let index = f32::from(u16::try_from(n).expect("sample index fits in u16"));
+                let x = (2.0 * core::f32::consts::PI * freq * index).sin();
                 let y = filter.filter(x);
 
                 if n >= n_total - n_steady {

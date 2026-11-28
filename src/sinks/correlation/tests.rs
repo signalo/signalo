@@ -39,7 +39,7 @@ fn perfectly_correlated() {
     sink.sink((3.0, 3.0));
     sink.sink((4.0, 4.0));
     let result = sink.finalize();
-    let val = result.unwrap();
+    let val = result.expect("correlation is defined");
     assert_abs_diff_eq!(val, 29.0 / 3.0, epsilon = 0.0001);
 }
 
@@ -117,7 +117,7 @@ fn test_state_mut() {
     state.buffer_y.push_back(1.0);
     state.len = 1;
     let result = sink.filter((2.0, 2.0));
-    assert_eq!(result, (1.0 * 1.0 + 2.0 * 2.0) / 2.0);
+    assert_eq!(result, f32::midpoint(1.0 * 1.0, 2.0 * 2.0));
 }
 
 #[test]

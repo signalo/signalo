@@ -284,7 +284,7 @@ fn bandpass_signed_centre_gain_preserves_polarity() {
     const N: usize = 9;
     let f_lo: f64 = 0.1;
     let f_hi: f64 = 0.3;
-    let f_c = (f_lo + f_hi) / 2.0;
+    let f_c = f64::midpoint(f_lo, f_hi);
     let neg_window = |_: usize, _: usize| -0.5_f64;
 
     let mut raw = [0.0_f64; N];
@@ -294,15 +294,22 @@ fn bandpass_signed_centre_gain_preserves_polarity() {
     super::normalize_bandpass(&mut norm, f_lo, f_hi);
 
     let two_pi = 2.0 * core::f64::consts::PI;
-    let m = (N as f64 - 1.0) / 2.0;
+    let n_minus_1 = f64::from(u32::try_from(N - 1).expect("N - 1 fits in u32"));
+    let m = f64::midpoint(0.0, n_minus_1);
 
     let a_raw: f64 = raw.iter().enumerate().fold(0.0, |acc, (k, &hk)| {
-        acc + hk * (two_pi * f_c * (k as f64 - m)).cos()
+        let k = f64::from(u32::try_from(k).expect("tap index fits in u32"));
+        let phase = two_pi * f_c * (k - m);
+
+        acc + hk * phase.cos()
     });
     assert!(a_raw < 0.0, "expected negative raw A(f_c), got {a_raw}");
 
     let a_norm: f64 = norm.iter().enumerate().fold(0.0, |acc, (k, &hk)| {
-        acc + hk * (two_pi * f_c * (k as f64 - m)).cos()
+        let k = f64::from(u32::try_from(k).expect("tap index fits in u32"));
+        let phase = two_pi * f_c * (k - m);
+
+        acc + hk * phase.cos()
     });
     assert_abs_diff_eq!(a_norm, 1.0, epsilon = 1e-10);
 }

@@ -347,7 +347,7 @@ mod tests {
         state.sum_sq = 10.0;
         state.len = 1;
         let result = sink.filter(5.0);
-        assert_eq!(result, (10.0 + 25.0) / 2.0);
+        assert_eq!(result, f32::midpoint(10.0, 25.0));
     }
 
     #[test]

@@ -75,7 +75,7 @@ fn impulse_response() {
     let mut filter = ConvolveArray::<f32, 5>::with_config(Config { coefficients: h });
     let response: Vec<f32> = [1.0_f32]
         .into_iter()
-        .chain(core::iter::repeat(0.0).take(h.len()))
+        .chain(core::iter::repeat_n(0.0, h.len()))
         .map(|x| filter.filter(x))
         .collect();
     assert_abs_diff_eq!(response[0], h[0], epsilon = 1e-7);

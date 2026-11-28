@@ -41,8 +41,8 @@ fn test_envelope_rises_on_attack() {
     // Index 6: envelope continues to fall: 0.1*0.0 + 0.9*0.8991 = 0.80919
     assert_abs_diff_eq!(outputs[6], 0.80919, epsilon = 1e-4);
 
-    // Index 7: envelope = 0.1*0.0 + 0.9*0.80919 ≈ 0.728271
-    assert_abs_diff_eq!(outputs[7], 0.728271, epsilon = 1e-4);
+    // Index 7: envelope = 0.1*0.0 + 0.9*0.80919 ≈ 0.728_271
+    assert_abs_diff_eq!(outputs[7], 0.728_271, epsilon = 1e-4);
 
     // Verify that envelope at index 4 is > 0.9 (quick attack as expected)
     assert!(outputs[4] > 0.9);
