@@ -194,7 +194,13 @@ mod tests {
 
         let mut oscillator = SineOscillator::with_config(config);
 
-        let samples: Vec<_> = (0..4).map(|_| oscillator.source().unwrap()).collect();
+        let samples: Vec<_> = (0..4)
+            .map(|_| {
+                oscillator
+                    .source()
+                    .expect("oscillator always yields a sample")
+            })
+            .collect();
 
         // Expected: [0, 1, 0, -1] for sine at π/2 steps
         assert_abs_diff_eq!(samples[0], 0.0f32, epsilon = 1e-5);
@@ -217,7 +223,9 @@ mod tests {
 
         // Verify bounded output over many samples
         for _ in 0..10000 {
-            let sample = oscillator.source().unwrap();
+            let sample = oscillator
+                .source()
+                .expect("oscillator always yields a sample");
             assert!(
                 (-1.1..=1.1).contains(&sample),
                 "sine amplitude out of bounds: {sample}"
@@ -234,7 +242,13 @@ mod tests {
             sin_delta: 1.0f64,
         };
         let mut oscillator = SineOscillator::<f64>::with_config(config);
-        let samples: Vec<_> = (0..4).map(|_| oscillator.source().unwrap()).collect();
+        let samples: Vec<_> = (0..4)
+            .map(|_| {
+                oscillator
+                    .source()
+                    .expect("oscillator always yields a sample")
+            })
+            .collect();
         assert_abs_diff_eq!(samples[0], 0.0f64, epsilon = 1e-10);
         assert_abs_diff_eq!(samples[1], 1.0f64, epsilon = 1e-10);
         assert_abs_diff_eq!(samples[2], 0.0f64, epsilon = 1e-10);

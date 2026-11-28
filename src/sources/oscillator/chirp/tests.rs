@@ -138,7 +138,7 @@ fn test_state_mut() {
     let result = chirp.source();
     assert!(result.is_some());
     // With phase=PI/2, sin should give ~1.0
-    assert_abs_diff_eq!(result.unwrap(), 1.0, epsilon = 0.01);
+    assert_abs_diff_eq!(result.expect("chirp outputs a sample"), 1.0, epsilon = 0.01);
 }
 
 #[test]

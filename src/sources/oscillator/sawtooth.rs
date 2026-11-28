@@ -149,7 +149,13 @@ mod tests {
 
         let mut oscillator = SawtoothOscillator::with_config(config);
 
-        let samples: Vec<_> = (0..4).map(|_| oscillator.source().unwrap()).collect();
+        let samples: Vec<_> = (0..4)
+            .map(|_| {
+                oscillator
+                    .source()
+                    .expect("oscillator always yields a sample")
+            })
+            .collect();
 
         // phase: [0, 0.25, 0.5, 0.75]
         // formula: 1.0 * (2.0 * phase - 1.0)
@@ -176,7 +182,13 @@ mod tests {
 
         let mut oscillator = SawtoothOscillator::with_config(config);
 
-        let samples: Vec<_> = (0..8).map(|_| oscillator.source().unwrap()).collect();
+        let samples: Vec<_> = (0..8)
+            .map(|_| {
+                oscillator
+                    .source()
+                    .expect("oscillator always yields a sample")
+            })
+            .collect();
 
         // Verify first and last samples (just before wrap)
         // First: phase 0.0 → 2.0 * (0 - 1.0) = -2.0
@@ -202,7 +214,13 @@ mod tests {
 
         let mut oscillator = SawtoothOscillator::with_config(config);
 
-        let samples: Vec<_> = (0..10).map(|_| oscillator.source().unwrap()).collect();
+        let samples: Vec<_> = (0..10)
+            .map(|_| {
+                oscillator
+                    .source()
+                    .expect("oscillator always yields a sample")
+            })
+            .collect();
 
         // Verify output spans from -amplitude to near +amplitude
         assert!(samples[0] < -0.9f32);
@@ -230,7 +248,13 @@ mod tests {
             amplitude: 1.0f64,
         };
         let mut oscillator = SawtoothOscillator::<f64>::with_config(config);
-        let samples: Vec<_> = (0..4).map(|_| oscillator.source().unwrap()).collect();
+        let samples: Vec<_> = (0..4)
+            .map(|_| {
+                oscillator
+                    .source()
+                    .expect("oscillator always yields a sample")
+            })
+            .collect();
         assert_abs_diff_eq!(samples[0], -1.0f64, epsilon = 1e-10);
         assert_abs_diff_eq!(samples[1], -0.5f64, epsilon = 1e-10);
         assert_abs_diff_eq!(samples[2], 0.0f64, epsilon = 1e-10);
