@@ -20,7 +20,8 @@ Please make sure to add your changes to the appropriate categories:
 
 ### Added
 
-- n/a
+- Added `filters::iir::one_euro::OneEuro`, the speed-adaptive low-pass filter from Casiez, Roussel and Vogel (CHI '12), which raises its cutoff as the signal moves faster to limit both jitter at rest and lag in motion
+- Added the `one_euro` example, comparing the jitter and lag of `OneEuro` with those of an exponential moving average on a noisy signal
 
 ### Changed
 
