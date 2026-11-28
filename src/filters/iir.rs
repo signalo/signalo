@@ -48,6 +48,8 @@ pub mod envelope;
 
 pub mod exp;
 
+pub mod one_euro;
+
 pub mod allpass;
 
 pub mod comb;
