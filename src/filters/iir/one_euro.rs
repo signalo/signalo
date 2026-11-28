@@ -6,7 +6,14 @@
 
 use num_traits::float::{FloatConst, FloatCore};
 
-use crate::traits::{Config as ConfigTrait, Filter, State as StateTrait, StateMut, WithConfig};
+use crate::traits::{
+    guts::{FromGuts, HasGuts, IntoGuts},
+    Config as ConfigTrait, ConfigClone, ConfigRef, Filter, Reset, State as StateTrait, StateMut,
+    WithConfig,
+};
+
+#[cfg(feature = "derive")]
+use crate::traits::ResetMut;
 
 /// The One Euro filter's configuration.
 #[derive(Clone, Debug)]
@@ -137,11 +144,59 @@ impl<T: FloatCore + FloatConst> WithConfig for OneEuro<T> {
     }
 }
 
+impl<T> ConfigRef for OneEuro<T> {
+    fn config_ref(&self) -> &Self::Config {
+        &self.config
+    }
+}
+
+impl<T> ConfigClone for OneEuro<T>
+where
+    Config<T>: Clone,
+{
+    fn config(&self) -> Self::Config {
+        self.config.clone()
+    }
+}
+
 impl<T> StateMut for OneEuro<T> {
     fn state_mut(&mut self) -> &mut Self::State {
         &mut self.state
     }
 }
+
+impl<T> HasGuts for OneEuro<T> {
+    type Guts = (Config<T>, State<T>);
+}
+
+impl<T: FloatCore + FloatConst> FromGuts for OneEuro<T> {
+    fn from_guts(guts: Self::Guts) -> Self {
+        let (config, state) = guts;
+        // The coefficients are a cache of the configuration, so they are always derived from it.
+        let coefficients = Coefficients::new(&config);
+
+        Self {
+            config,
+            coefficients,
+            state,
+        }
+    }
+}
+
+impl<T> IntoGuts for OneEuro<T> {
+    fn into_guts(self) -> Self::Guts {
+        (self.config, self.state)
+    }
+}
+
+impl<T: FloatCore + FloatConst> Reset for OneEuro<T> {
+    fn reset(self) -> Self {
+        Self::with_config(self.config)
+    }
+}
+
+#[cfg(feature = "derive")]
+impl<T> ResetMut for OneEuro<T> where Self: Reset {}
 
 impl<T: FloatCore + FloatConst> Filter<T> for OneEuro<T> {
     type Output = T;
