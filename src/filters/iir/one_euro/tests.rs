@@ -262,3 +262,92 @@ fn with_config_panics_on_negative_derivative_cutoff() {
         ..reference_config()
     });
 }
+
+#[test]
+fn reset_restarts_from_first_sample() {
+    let inputs = collatz_f64();
+    let expected = run(&mut OneEuro::with_config(reference_config()), &inputs);
+    let mut filter = OneEuro::with_config(reference_config());
+    run(&mut filter, &inputs);
+
+    let mut filter = filter.reset();
+    let outputs = run(&mut filter, &inputs);
+
+    assert_abs_diff_eq!(outputs.as_slice(), expected.as_slice(), epsilon = 0.0);
+}
+
+#[cfg(feature = "derive")]
+#[test]
+fn reset_mut_restarts_from_first_sample() {
+    let inputs = collatz_f64();
+    let expected = run(&mut OneEuro::with_config(reference_config()), &inputs);
+    let mut filter = OneEuro::with_config(reference_config());
+    run(&mut filter, &inputs);
+
+    filter.reset_mut();
+    let outputs = run(&mut filter, &inputs);
+
+    assert_abs_diff_eq!(outputs.as_slice(), expected.as_slice(), epsilon = 0.0);
+}
+
+#[test]
+fn guts_round_trip_continues_sequence() {
+    // Unequal cutoffs expose a rebuild that confuses one cutoff with the other.
+    let config = Config {
+        derivative_cutoff: 4.0,
+        ..reference_config()
+    };
+    let inputs = collatz_f64();
+    let expected = run(&mut OneEuro::with_config(config.clone()), &inputs);
+    let mut filter = OneEuro::with_config(config);
+    let mut outputs = run(&mut filter, &inputs[..25]);
+
+    let mut rebuilt = OneEuro::from_guts(filter.into_guts());
+    outputs.extend(run(&mut rebuilt, &inputs[25..]));
+
+    assert_abs_diff_eq!(outputs.as_slice(), expected.as_slice(), epsilon = 0.0);
+}
+
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(expected = "beta must be finite and non-negative")]
+fn from_guts_panics_on_negative_beta() {
+    let config = Config {
+        beta: -1.0,
+        ..reference_config()
+    };
+    let state = State {
+        value: None,
+        derivative: 0.0,
+    };
+
+    let _ = OneEuro::<f64>::from_guts((config, state));
+}
+
+#[test]
+fn first_sample_after_inconsistent_state_clears_derivative() {
+    let state = State {
+        value: None,
+        derivative: 5.0,
+    };
+    let mut filter = OneEuro::<f64>::from_guts((reference_config(), state));
+
+    let output = filter.filter(2.0);
+
+    assert_abs_diff_eq!(output, 2.0, epsilon = 0.0);
+    assert_abs_diff_eq!(filter.state_mut().derivative, 0.0, epsilon = 0.0);
+}
+
+#[test]
+fn nan_input_persists_until_reset() {
+    let mut filter = OneEuro::<f64>::with_config(reference_config());
+
+    let outputs = run(&mut filter, &[0.0, f64::NAN, 1.0]);
+
+    assert!(outputs[1].is_nan());
+    assert!(outputs[2].is_nan());
+
+    let mut filter = filter.reset();
+
+    assert_abs_diff_eq!(filter.filter(1.0), 1.0, epsilon = 0.0);
+}
