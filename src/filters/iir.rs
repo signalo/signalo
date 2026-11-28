@@ -31,6 +31,8 @@
 //! - `allpass`: phase manipulation without gain change; use in reverb networks and
 //!   crossover/all-pass EQ chains.
 //! - `comb`: resonant delay-line filter; use in reverb, flanger, and chorus effects.
+//! - `one_euro`: speed-adaptive low-pass for noisy interactive or sensor input where both
+//!   jitter at rest and lag in motion matter.
 //!
 //! # See also
 //!
