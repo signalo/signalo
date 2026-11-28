@@ -166,7 +166,13 @@ mod tests {
 
         let mut oscillator = TriangleOscillator::with_config(config);
 
-        let samples: Vec<_> = (0..4).map(|_| oscillator.source().unwrap()).collect();
+        let samples: Vec<_> = (0..4)
+            .map(|_| {
+                oscillator
+                    .source()
+                    .expect("oscillator always yields a sample")
+            })
+            .collect();
 
         // phase: [0, 0.25, 0.5, 0.75]
         // formula: 1.0 * (1.0 - 4.0 * |phase - 0.5|)
@@ -195,7 +201,13 @@ mod tests {
 
         let mut oscillator = TriangleOscillator::with_config(config);
 
-        let samples: Vec<_> = (0..8).map(|_| oscillator.source().unwrap()).collect();
+        let samples: Vec<_> = (0..8)
+            .map(|_| {
+                oscillator
+                    .source()
+                    .expect("oscillator always yields a sample")
+            })
+            .collect();
 
         // Verify peak magnitudes at expected phase points
         // Peak at phase 0.5, zero at phase 0.0 and 1.0 (which wraps)
@@ -220,7 +232,13 @@ mod tests {
 
         let mut oscillator = TriangleOscillator::with_config(config);
 
-        let samples: Vec<_> = (0..10).map(|_| oscillator.source().unwrap()).collect();
+        let samples: Vec<_> = (0..10)
+            .map(|_| {
+                oscillator
+                    .source()
+                    .expect("oscillator always yields a sample")
+            })
+            .collect();
 
         // Triangle wave should be symmetric around phase=0.5
         // sample[i] at phase 0.1*i
@@ -245,7 +263,13 @@ mod tests {
             four_times: 4.0f64,
         };
         let mut oscillator = TriangleOscillator::<f64>::with_config(config);
-        let samples: Vec<_> = (0..4).map(|_| oscillator.source().unwrap()).collect();
+        let samples: Vec<_> = (0..4)
+            .map(|_| {
+                oscillator
+                    .source()
+                    .expect("oscillator always yields a sample")
+            })
+            .collect();
         assert_abs_diff_eq!(samples[0], -1.0f64, epsilon = 1e-10);
         assert_abs_diff_eq!(samples[1], 0.0f64, epsilon = 1e-10);
         assert_abs_diff_eq!(samples[2], 1.0f64, epsilon = 1e-10);

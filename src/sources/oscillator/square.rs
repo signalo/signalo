@@ -159,7 +159,13 @@ mod tests {
 
         let mut oscillator = SquareOscillator::with_config(config);
 
-        let samples: Vec<_> = (0..4).map(|_| oscillator.source().unwrap()).collect();
+        let samples: Vec<_> = (0..4)
+            .map(|_| {
+                oscillator
+                    .source()
+                    .expect("oscillator always yields a sample")
+            })
+            .collect();
 
         // First half period: amplitude, second half: -amplitude
         // With increment 0.5: phase goes [0, 0.5, 0, 0.5, ...]
@@ -184,13 +190,19 @@ mod tests {
 
         let mut oscillator = SquareOscillator::with_config(config);
 
-        let samples: Vec<_> = (0..8).map(|_| oscillator.source().unwrap()).collect();
+        let samples: Vec<_> = (0..8)
+            .map(|_| {
+                oscillator
+                    .source()
+                    .expect("oscillator always yields a sample")
+            })
+            .collect();
 
         // phase: [0, 0.25, 0.5, 0.75, 0, 0.25, 0.5, 0.75]
         // output: [+2, +2, -2, -2, +2, +2, -2, -2]
-        for i in 0..8 {
-            let expected = if i % 4 < 2 { 2.0f32 } else { -2.0f32 };
-            assert_abs_diff_eq!(samples[i], expected, epsilon = 1e-5);
+        for (index, &sample) in samples.iter().enumerate() {
+            let expected = if index % 4 < 2 { 2.0f32 } else { -2.0f32 };
+            assert_abs_diff_eq!(sample, expected, epsilon = 1e-5);
         }
     }
 
@@ -208,11 +220,21 @@ mod tests {
         let mut oscillator = SquareOscillator::with_config(config);
 
         // Collect 10 samples to verify wrap behavior
-        let samples: Vec<_> = (0..10).map(|_| oscillator.source().unwrap()).collect();
+        let samples: Vec<_> = (0..10)
+            .map(|_| {
+                oscillator
+                    .source()
+                    .expect("oscillator always yields a sample")
+            })
+            .collect();
 
         // All should be either +1 or -1 (no NaN or out-of-bounds values)
         for sample in samples {
-            assert!(sample == 1.0f32 || sample == -1.0f32);
+            assert_eq!(
+                sample.abs().to_bits(),
+                1.0f32.to_bits(),
+                "sample {sample} is neither +1 nor -1"
+            );
         }
     }
 
@@ -227,7 +249,13 @@ mod tests {
             half_threshold: 0.5f64,
         };
         let mut oscillator = SquareOscillator::<f64>::with_config(config);
-        let samples: Vec<_> = (0..4).map(|_| oscillator.source().unwrap()).collect();
+        let samples: Vec<_> = (0..4)
+            .map(|_| {
+                oscillator
+                    .source()
+                    .expect("oscillator always yields a sample")
+            })
+            .collect();
         assert_abs_diff_eq!(samples[0], 1.0f64, epsilon = 1e-10);
         assert_abs_diff_eq!(samples[1], -1.0f64, epsilon = 1e-10);
         assert_abs_diff_eq!(samples[2], 1.0f64, epsilon = 1e-10);
