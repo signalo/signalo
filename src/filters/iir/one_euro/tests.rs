@@ -212,3 +212,53 @@ fn split_and_slice_processing_match_per_sample_filtering() {
     let stored = split_filter.state_mut().value.unwrap_or(f64::NAN);
     assert_abs_diff_eq!(stored, expected[49], epsilon = 0.0);
 }
+
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(expected = "sample_rate must be finite and positive")]
+fn with_config_panics_on_zero_sample_rate() {
+    let _ = OneEuro::<f64>::with_config(Config {
+        sample_rate: 0.0,
+        ..reference_config()
+    });
+}
+
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(expected = "sample_rate must be finite and positive")]
+fn with_config_panics_on_nan_sample_rate() {
+    let _ = OneEuro::<f64>::with_config(Config {
+        sample_rate: f64::NAN,
+        ..reference_config()
+    });
+}
+
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(expected = "min_cutoff must be finite and positive")]
+fn with_config_panics_on_zero_min_cutoff() {
+    let _ = OneEuro::<f64>::with_config(Config {
+        min_cutoff: 0.0,
+        ..reference_config()
+    });
+}
+
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(expected = "beta must be finite and non-negative")]
+fn with_config_panics_on_negative_beta() {
+    let _ = OneEuro::<f64>::with_config(Config {
+        beta: -1.0,
+        ..reference_config()
+    });
+}
+
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(expected = "derivative_cutoff must be finite and positive")]
+fn with_config_panics_on_negative_derivative_cutoff() {
+    let _ = OneEuro::<f64>::with_config(Config {
+        derivative_cutoff: -1.0,
+        ..reference_config()
+    });
+}
