@@ -58,11 +58,36 @@ struct Coefficients<T> {
 
 impl<T: FloatCore + FloatConst> Coefficients<T> {
     fn new(config: &Config<T>) -> Self {
+        let Config {
+            sample_rate,
+            min_cutoff,
+            beta,
+            derivative_cutoff,
+        } = *config;
+        let zero = T::zero();
+
+        debug_assert!(
+            sample_rate.is_finite() && sample_rate > zero,
+            "sample_rate must be finite and positive"
+        );
+        debug_assert!(
+            min_cutoff.is_finite() && min_cutoff > zero,
+            "min_cutoff must be finite and positive"
+        );
+        debug_assert!(
+            beta.is_finite() && beta >= zero,
+            "beta must be finite and non-negative"
+        );
+        debug_assert!(
+            derivative_cutoff.is_finite() && derivative_cutoff > zero,
+            "derivative_cutoff must be finite and positive"
+        );
+
         let two = T::one() + T::one();
         let pi = T::PI();
 
-        let cutoff_scale = two * pi / config.sample_rate;
-        let derivative_alpha = smoothing_factor(config.derivative_cutoff, cutoff_scale);
+        let cutoff_scale = two * pi / sample_rate;
+        let derivative_alpha = smoothing_factor(derivative_cutoff, cutoff_scale);
 
         Self {
             cutoff_scale,
@@ -90,6 +115,13 @@ impl<T> StateTrait for OneEuro<T> {
 impl<T: FloatCore + FloatConst> WithConfig for OneEuro<T> {
     type Output = Self;
 
+    /// Create a filter that has not yet seen any sample.
+    ///
+    /// # Panics
+    ///
+    /// Debug builds panic when any [`Config`] field violates its documented requirement.
+    /// Release builds perform no check: an invalid configuration is a logic error, and the
+    /// outputs are unspecified but memory-safe.
     fn with_config(config: Self::Config) -> Self::Output {
         let coefficients = Coefficients::new(&config);
         let state = State {
