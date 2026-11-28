@@ -195,7 +195,7 @@ mod tests {
         // After second sample: peak = max(0, 1.0 * 0.5) = 0.5
         let result = sink.finalize();
         assert!(result.is_some());
-        let peak = result.unwrap();
+        let peak = result.expect("peak is defined");
         assert!(peak > 0.4 && peak < 0.6); // approximately 0.5
     }
 

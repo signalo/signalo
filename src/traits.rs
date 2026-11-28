@@ -117,7 +117,7 @@ pub trait ResetMut: Reset {
     /// to avoid returning control while `self` is in a potentially invalid state.
     #[cfg(all(feature = "derive_reset_mut", feature = "std"))]
     fn reset_mut(&mut self) {
-        self.reset_mut_or_abort()
+        self.reset_mut_or_abort();
     }
 
     /// Resets the internal state.
@@ -192,8 +192,9 @@ pub trait ResetMut: Reset {
     #[cfg(feature = "panic_abort")]
     unsafe fn reset_mut_or_abort_unchecked(&mut self) {
         // SAFETY: the caller guarantees that `panic = "abort"` is set in
-        // every active Cargo profile, so unwinding cannot occur. Without
-        // this guarantee `replace_with_or_abort_unchecked` causes UB on panic.
-        replace_with::replace_with_or_abort_unchecked(self, Reset::reset)
+        // every active Cargo profile, so unwinding cannot occur. The call is
+        // sound either way: `replace_with_or_abort` compiles to a plain move
+        // under `panic = "abort"` and aborts instead of unwinding otherwise.
+        replace_with::replace_with_or_abort(self, Reset::reset);
     }
 }

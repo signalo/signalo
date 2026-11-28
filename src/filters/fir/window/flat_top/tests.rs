@@ -2,6 +2,10 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+// Window test fixtures index by sample number and FFT bin, so integral-to-float
+// conversions are inherent to the reference implementations.
+#![allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
+
 #[cfg(any(feature = "libm", feature = "std"))]
 use alloc::vec::Vec;
 
@@ -73,9 +77,10 @@ fn config_new() {
     let two_pi = 2.0 * core::f32::consts::PI;
     for k in 0..N {
         let alpha = two_pi * k as f32 / n_minus_1;
-        let expected = 0.21557895 - 0.41663158 * alpha.cos() + 0.277_263_16 * (2.0 * alpha).cos()
-            - 0.083578947 * (3.0 * alpha).cos()
-            + 0.006947368 * (4.0 * alpha).cos();
+        let expected = 0.215_578_95 - 0.416_631_58 * alpha.cos()
+            + 0.277_263_16 * (2.0 * alpha).cos()
+            - 0.083_578_947 * (3.0 * alpha).cos()
+            + 0.006_947_368 * (4.0 * alpha).cos();
         assert_abs_diff_eq!(config.weights[k], expected, epsilon = 1e-5);
     }
 }
@@ -92,24 +97,24 @@ fn sidelobe_attenuation() {
 
     let two_pi = core::f64::consts::PI * 2.0;
     let mut magnitude = [0.0_f64; L / 2];
-    for bin in 0..(L / 2) {
+    for (bin, magnitude_bin) in magnitude.iter_mut().enumerate().take(L / 2) {
         let mut re = 0.0;
         let mut im = 0.0;
-        for k in 0..N {
+        for (k, weight) in weights.iter().enumerate().take(N) {
             let theta = two_pi * bin as f64 * k as f64 / L as f64;
-            re += weights[k] * theta.cos();
-            im += weights[k] * -(theta.sin());
+            re += weight * theta.cos();
+            im += weight * -(theta.sin());
         }
-        magnitude[bin] = (re * re + im * im).sqrt();
+        *magnitude_bin = (re * re + im * im).sqrt();
     }
 
     let main_peak = magnitude[0];
 
     let first_null = 5 * L / N;
     let mut side_peak = 0.0_f64;
-    for bin in (first_null + 1)..magnitude.len() {
-        if magnitude[bin] > side_peak {
-            side_peak = magnitude[bin];
+    for &value in &magnitude[(first_null + 1)..] {
+        if value > side_peak {
+            side_peak = value;
         }
     }
 

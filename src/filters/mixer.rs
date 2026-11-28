@@ -59,8 +59,8 @@ use crate::traits::{
 /// let mut mixer = Mixer::new(Nco::<f32>::from_turns_per_sample(-0.05));
 ///
 /// for _ in 0..64 {
-///     let mixed = mixer.filter(tone.phasor_then_step());
-///     assert!((mixed.im).abs() < 1.0e-3);
+///     let mixed_sample = mixer.filter(tone.phasor_then_step());
+///     assert!((mixed_sample.im).abs() < 1.0e-3);
 /// }
 /// ```
 ///
@@ -208,6 +208,8 @@ mod tests {
     // A mixed sample is a product of two table lookups, and the round-trip tests below chain two
     // mixers, so four lookups contribute. Derived from the table's own bound rather than measured,
     // so it tracks a change to the table's resolution.
+    // `MAX_ABS_ERROR` is a tiny positive bound, so narrowing it to `f32` is lossless enough.
+    #[allow(clippy::cast_possible_truncation)]
     const EPS: f32 = 4.0 * crate::math::phase::MAX_ABS_ERROR as f32;
 
     #[test]
@@ -217,9 +219,9 @@ mod tests {
         let mut mixer = Mixer::new(Nco::<f32>::from_turns_per_sample(-rate));
 
         for _ in 0..256 {
-            let mixed = mixer.filter(tone.phasor_then_step());
-            assert_abs_diff_eq!(mixed.re, 1.0, epsilon = EPS);
-            assert_abs_diff_eq!(mixed.im, 0.0, epsilon = EPS);
+            let mixed_sample = mixer.filter(tone.phasor_then_step());
+            assert_abs_diff_eq!(mixed_sample.re, 1.0, epsilon = EPS);
+            assert_abs_diff_eq!(mixed_sample.im, 0.0, epsilon = EPS);
         }
     }
 
@@ -230,7 +232,8 @@ mod tests {
         let mut down = Mixer::new(Nco::<f32>::from_turns_per_sample(-rate));
 
         for n in 0..256 {
-            let input = Complex32::new(n as f32 * 0.01 - 1.0, 0.5 - n as f32 * 0.003);
+            let n = f32::from(u8::try_from(n).expect("loop index fits in u8"));
+            let input = Complex32::new(n * 0.01 - 1.0, 0.5 - n * 0.003);
             let round_tripped = down.filter(up.filter(input));
             assert_abs_diff_eq!(round_tripped.re, input.re, epsilon = EPS);
             assert_abs_diff_eq!(round_tripped.im, input.im, epsilon = EPS);
@@ -247,10 +250,10 @@ mod tests {
         let mut expected = Nco::<f32>::from_turns_per_sample(2.0 * rate);
 
         for _ in 0..64 {
-            let mixed = mixer.filter(tone.phasor_then_step());
+            let mixed_sample = mixer.filter(tone.phasor_then_step());
             let want = expected.phasor_then_step();
-            assert_abs_diff_eq!(mixed.re, want.re, epsilon = EPS);
-            assert_abs_diff_eq!(mixed.im, want.im, epsilon = EPS);
+            assert_abs_diff_eq!(mixed_sample.re, want.re, epsilon = EPS);
+            assert_abs_diff_eq!(mixed_sample.im, want.im, epsilon = EPS);
         }
     }
 
@@ -336,7 +339,8 @@ mod tests {
         // Away from zero, because a complex multiply forms `im = re * 0 + im * 1`, which turns a
         // negative zero positive. That is a property of the multiply, not of the mixer.
         for n in 1..16 {
-            let input = Complex32::new(n as f32, -(n as f32));
+            let n = f32::from(u8::try_from(n).expect("loop index fits in u8"));
+            let input = Complex32::new(n, -n);
             let output = mixer.filter(input);
             assert_eq!(output.re.to_bits(), input.re.to_bits());
             assert_eq!(output.im.to_bits(), input.im.to_bits());

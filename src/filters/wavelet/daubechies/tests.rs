@@ -117,8 +117,8 @@ fn with_padding<T: Clone>(vec: Vec<T>, prefix: usize, suffix: usize) -> Vec<T> {
     let prefix_item = vec[0].clone();
     let suffix_item = vec[len - 1].clone();
 
-    let prefix_iter = ::core::iter::repeat(prefix_item).take(prefix);
-    let suffix_iter = ::core::iter::repeat(suffix_item).take(suffix);
+    let prefix_iter = ::core::iter::repeat_n(prefix_item, prefix);
+    let suffix_iter = ::core::iter::repeat_n(suffix_item, suffix);
 
     prefix_iter.chain(vec).chain(suffix_iter).collect()
 }

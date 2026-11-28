@@ -80,10 +80,11 @@ macro_rules! window_behavior_tests {
 
         #[cfg(any(feature = "libm", feature = "std"))]
         #[test]
+        #[allow(clippy::cast_precision_loss)]
         fn reset_restarts_counter() {
             const N: usize = 8;
             let mut window = $with_config;
-            let first_half: alloc::vec::Vec<f32> = (0..N as u32).map(|i| i as f32).collect();
+            let first_half: alloc::vec::Vec<f32> = (0..N).map(|i| i as f32).collect();
             let output_a: alloc::vec::Vec<_> =
                 first_half.iter().map(|&x| window.filter(x)).collect();
             window = window.reset();

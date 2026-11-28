@@ -119,7 +119,7 @@ mod tests {
             12.0, 20.0, 20.0, 7.0,
         ]
         .into_iter()
-        .map(|unitless| Meter::new(unitless))
+        .map(Meter::new)
         .collect();
         let mut sink = UnitSystem::from(Sum { sum: 0.0 });
         for input in input {

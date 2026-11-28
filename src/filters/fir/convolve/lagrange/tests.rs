@@ -18,7 +18,8 @@ use super::*;
 #[test]
 fn integer_delta_identity_m3() {
     for delta in 0..=2 {
-        let filter = ConvolveArray::<f32, 3>::lagrange(delta as f32);
+        let fractional_delta = f32::from(u16::try_from(delta).expect("delta fits in u16"));
+        let filter = ConvolveArray::<f32, 3>::lagrange(fractional_delta);
         let c = filter.config_ref().coefficients;
 
         for (k, &val) in c.iter().enumerate() {
@@ -35,7 +36,8 @@ fn integer_delta_identity_m3() {
 #[test]
 fn integer_delta_identity_m5() {
     for delta in 0..=4 {
-        let filter = ConvolveArray::<f32, 5>::lagrange(delta as f32);
+        let fractional_delta = f32::from(u16::try_from(delta).expect("delta fits in u16"));
+        let filter = ConvolveArray::<f32, 5>::lagrange(fractional_delta);
         let c = filter.config_ref().coefficients;
 
         for (k, &val) in c.iter().enumerate() {
@@ -54,7 +56,8 @@ fn integer_delta_identity_m5() {
 #[test]
 fn sum_to_one_m4() {
     for delta_int in 0..=10 {
-        let delta = delta_int as f32 * 0.3;
+        let units = f32::from(u16::try_from(delta_int).expect("delta fits in u16"));
+        let delta = units * 0.3;
         let filter = ConvolveArray::<f32, 4>::lagrange(delta);
         let coeffs = filter.config_ref().coefficients;
         let sum: f32 = coeffs.iter().sum();
@@ -67,7 +70,8 @@ fn sum_to_one_m4() {
 #[test]
 fn sum_to_one_m6() {
     for delta_int in 0..=16 {
-        let delta = delta_int as f32 * 0.3;
+        let units = f32::from(u16::try_from(delta_int).expect("delta fits in u16"));
+        let delta = units * 0.3;
         let filter = ConvolveArray::<f32, 6>::lagrange(delta);
         let coeffs = filter.config_ref().coefficients;
         let sum: f32 = coeffs.iter().sum();
@@ -102,11 +106,12 @@ fn linear_signal_preservation() {
     let mut filter = ConvolveArray::<f32, 4>::lagrange(delta);
 
     for n in 0..=20 {
-        let x = a + b * (n as f32);
+        let position = f32::from(u16::try_from(n).expect("sample index fits in u16"));
+        let x = a + b * position;
         let out = filter.filter(x);
 
         if n >= m {
-            let expected = a + b * ((n as f32) - delta);
+            let expected = a + b * (position - delta);
             assert_abs_diff_eq!(out, expected, epsilon = 1e-4);
         }
     }
@@ -143,7 +148,8 @@ fn phase_lag_slow_sinusoid() {
 
     // Warm up
     for n in 0..(m * 4) {
-        let _ = filter.filter(f64::sin(2.0 * core::f64::consts::PI * f * (n as f64)));
+        let position = f64::from(u16::try_from(n).expect("sample index fits in u16"));
+        let _ = filter.filter(f64::sin(2.0 * core::f64::consts::PI * f * position));
     }
 
     // Measure phase in steady state via IQ demodulation.
@@ -151,7 +157,7 @@ fn phase_lag_slow_sinusoid() {
     let mut q_acc = 0.0f64;
 
     for n in 0..n_samples {
-        let idx = (m * 4 + n) as f64;
+        let idx = f64::from(u32::try_from(m * 4 + n).expect("sample index fits in u32"));
         let phase = 2.0 * core::f64::consts::PI * f * idx;
         let x = f64::sin(phase);
         let y = filter.filter(x);

@@ -93,7 +93,7 @@ mod tests {
         for input in input {
             bounds.sink(input);
         }
-        let Output { min, max } = bounds.finalize().unwrap();
+        let Output { min, max } = bounds.finalize().expect("bounds are non-empty");
         assert_eq!(min, 0);
         assert_eq!(max, 20);
     }

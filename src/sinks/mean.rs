@@ -117,6 +117,6 @@ mod tests {
             sink.sink(input);
         }
         let mean = sink.finalize();
-        assert_abs_diff_eq!(mean.unwrap(), 26.56, epsilon = 1e-6);
+        assert_abs_diff_eq!(mean.expect("mean is defined"), 26.56, epsilon = 1e-6);
     }
 }

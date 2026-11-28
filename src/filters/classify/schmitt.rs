@@ -179,7 +179,7 @@ mod tests {
     #[test]
     fn test() {
         let filter = Schmitt::with_config(Config {
-            thresholds: Thresholds::new(5, 10).unwrap(),
+            thresholds: Thresholds::new(5, 10).expect("valid thresholds"),
             outputs: u8::classes(),
         });
         // Sequence: https://en.wikipedia.org/wiki/Collatz_conjecture
@@ -199,7 +199,7 @@ mod tests {
     #[test]
     fn test_config_ref() {
         let config = Config {
-            thresholds: Thresholds::new(3.0, 7.0).unwrap(),
+            thresholds: Thresholds::new(3.0, 7.0).expect("valid thresholds"),
             outputs: [false, true],
         };
         let filter = Schmitt::with_config(config);
@@ -212,7 +212,7 @@ mod tests {
     #[test]
     fn test_config_clone() {
         let config = Config {
-            thresholds: Thresholds::new(10, 20).unwrap(),
+            thresholds: Thresholds::new(10, 20).expect("valid thresholds"),
             outputs: [0, 100],
         };
         let filter = Schmitt::with_config(config.clone());
@@ -225,7 +225,7 @@ mod tests {
     #[test]
     fn test_state_mut() {
         let config = Config {
-            thresholds: Thresholds::new(5, 10).unwrap(),
+            thresholds: Thresholds::new(5, 10).expect("valid thresholds"),
             outputs: [0, 1],
         };
         let mut filter = Schmitt::with_config(config);
@@ -248,7 +248,7 @@ mod tests {
         use crate::traits::guts::{FromGuts, IntoGuts};
 
         let config = Config {
-            thresholds: Thresholds::new(2.5, 7.5).unwrap(),
+            thresholds: Thresholds::new(2.5, 7.5).expect("valid thresholds"),
             outputs: [10.0, 20.0],
         };
         let mut filter = Schmitt::with_config(config);
@@ -269,7 +269,7 @@ mod tests {
     #[test]
     fn test_reset() {
         let config = Config {
-            thresholds: Thresholds::new(5, 10).unwrap(),
+            thresholds: Thresholds::new(5, 10).expect("valid thresholds"),
             outputs: [0, 1],
         };
         let mut filter = Schmitt::with_config(config);

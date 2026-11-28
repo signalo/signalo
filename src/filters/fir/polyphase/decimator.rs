@@ -474,7 +474,7 @@ mod tests {
     #[cfg(feature = "alloc")]
     #[test]
     fn vec_reset_zero_fills_every_branch_and_rewinds_the_commutator() {
-        use crate::storage::{AsSlice, RingBuffer};
+        use crate::storage::RingBuffer;
 
         let mut decimator = super::PolyphaseDecimatorVec::<i32>::from_prototype_taps(3, &[1, 2, 3]);
         // Consume one sample so the commutator is left mid-block and a tap is dirty.

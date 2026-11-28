@@ -361,7 +361,7 @@ mod tests {
     #[should_panic(expected = "Mean: window size (taps capacity) must be > 0")]
     fn from_parts_zero_capacity_panics() {
         let taps = FixedCircularBuffer::<f32, 0>::new();
-        let _ = Mean::<f32, _>::from_parts(Config::default(), taps);
+        let _ = Mean::<f32, _>::from_parts(Config, taps);
     }
 
     #[test]

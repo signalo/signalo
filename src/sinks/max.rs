@@ -77,7 +77,7 @@ mod tests {
         for input in input {
             sink.sink(input);
         }
-        let max = sink.finalize().unwrap();
+        let max = sink.finalize().expect("sink has a maximum");
         assert_eq!(max, 20);
     }
 }

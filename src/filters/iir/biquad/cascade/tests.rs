@@ -242,7 +242,7 @@ fn real_coefficients_filter_complex_samples_like_independent_real_cascades() {
             b1: -0.125,
             b2: 0.03125,
             a1: 0.25,
-            a2: -0.015625,
+            a2: -0.015_625,
         },
     ]);
     let mut real_filter = BiquadCascadeArray::with_config(config.clone());

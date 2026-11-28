@@ -24,10 +24,10 @@ fn feed_sine<T: Float, const N: usize>(
     freq: T,
     n: usize,
 ) -> Vec<T> {
-    let two_pi = T::from(2.0 * core::f64::consts::PI).unwrap();
+    let two_pi = T::from(2.0 * core::f64::consts::PI).expect("f32/f64 represent 2π");
     let mut outputs = Vec::with_capacity(n);
     for i in 0..n {
-        let input = (two_pi * freq * T::from(i).unwrap()).sin();
+        let input = (two_pi * freq * T::from(i).expect("f32/f64 represent the loop index")).sin();
         outputs.push(filter.filter(input));
     }
     outputs
@@ -81,7 +81,8 @@ mod lowpass {
         let f_stop = 0.4;
         let outputs = feed_sine(&mut filter, f_stop, 200);
         let steady = &outputs[33..];
-        let mean_sq: f64 = steady.iter().map(|x| x * x).sum::<f64>() / steady.len() as f64;
+        let mean_sq: f64 = steady.iter().map(|x| x * x).sum::<f64>()
+            / f64::from(u32::try_from(steady.len()).expect("steady-state length fits in u32"));
         let rms = mean_sq.sqrt();
         assert!(rms < 1e-2, "stopband RMS gain {rms} >= 1e-2");
     }
@@ -267,10 +268,11 @@ mod bandpass {
     #[test]
     fn midband_gain() {
         let mut filter = HannSinc::<ConvolveArray<f64, 33>>::bandpass(F_LO, F_HI);
-        let f_c = (F_LO + F_HI) / 2.0;
+        let f_c = f64::midpoint(F_LO, F_HI);
         let outputs = feed_sine(&mut filter, f_c, 200);
         let steady = &outputs[33..];
-        let mean_sq: f64 = steady.iter().map(|x| x * x).sum::<f64>() / steady.len() as f64;
+        let mean_sq: f64 = steady.iter().map(|x| x * x).sum::<f64>()
+            / f64::from(u32::try_from(steady.len()).expect("steady-state length fits in u32"));
         let rms = mean_sq.sqrt();
         let amplitude = rms * (2.0_f64).sqrt();
         assert!(
@@ -288,7 +290,9 @@ mod bandpass {
                 let f = F_LO + (F_HI - F_LO) * f64::from(i) / 50.0;
                 let outputs = feed_sine(&mut filter, f, 200);
                 let steady = &outputs[33..];
-                let mean_sq: f64 = steady.iter().map(|x| x * x).sum::<f64>() / steady.len() as f64;
+                let steady_len =
+                    f64::from(u32::try_from(steady.len()).expect("length fits in u32"));
+                let mean_sq: f64 = steady.iter().map(|x| x * x).sum::<f64>() / steady_len;
                 let amplitude = mean_sq.sqrt() * (2.0_f64).sqrt();
                 if amplitude > max_g {
                     max_g = amplitude;
@@ -351,10 +355,11 @@ mod bandstop {
     #[test]
     fn notch_attenuation() {
         let mut filter = HannSinc::<ConvolveArray<f64, 33>>::bandstop(F_LO, F_HI);
-        let f_notch = (F_LO + F_HI) / 2.0;
+        let f_notch = f64::midpoint(F_LO, F_HI);
         let outputs = feed_sine(&mut filter, f_notch, 200);
         let steady = &outputs[33..];
-        let mean_sq: f64 = steady.iter().map(|x| x * x).sum::<f64>() / steady.len() as f64;
+        let mean_sq: f64 = steady.iter().map(|x| x * x).sum::<f64>()
+            / f64::from(u32::try_from(steady.len()).expect("steady-state length fits in u32"));
         let rms = mean_sq.sqrt();
         assert!(rms < 0.01, "notch RMS gain {rms} >= 0.01");
     }
@@ -367,7 +372,13 @@ mod bandstop {
 fn kernel_hand_derived_n5() {
     let mut h = [0.0_f64; 5];
     tap_design::rectangular::lowpass_unnormalized(&mut h, 0.25);
-    let expected = [0.0, 0.3183098861837907, 0.5, 0.3183098861837907, 0.0];
+    let expected = [
+        0.0,
+        core::f64::consts::FRAC_1_PI,
+        0.5,
+        core::f64::consts::FRAC_1_PI,
+        0.0,
+    ];
     for (a, b) in h.iter().zip(expected.iter()) {
         assert_abs_diff_eq!(a, b, epsilon = 1e-12);
     }
@@ -578,13 +589,13 @@ mod unnormalized {
     #[test]
     fn unnormalized_highpass_raw_delta_minus_lowpass() {
         let mut h_lp = [0.0_f64; 9];
-        let mut h_hp = [0.0_f64; 9];
+        let mut h_highpass = [0.0_f64; 9];
         tap_design::hann::lowpass_unnormalized(&mut h_lp, FC);
-        tap_design::hann::highpass_unnormalized(&mut h_hp, FC);
+        tap_design::hann::highpass_unnormalized(&mut h_highpass, FC);
         let m = 4;
         for k in 0..9 {
             let expected = if k == m { 1.0 - h_lp[k] } else { -h_lp[k] };
-            assert_abs_diff_eq!(h_hp[k], expected, epsilon = 1e-12);
+            assert_abs_diff_eq!(h_highpass[k], expected, epsilon = 1e-12);
         }
     }
 
@@ -604,13 +615,13 @@ mod unnormalized {
     #[test]
     fn unnormalized_bandstop_raw_delta_minus_bandpass() {
         let mut h_bp = [0.0_f64; 9];
-        let mut h_bs = [0.0_f64; 9];
+        let mut h_bandstop = [0.0_f64; 9];
         tap_design::hann::bandpass_unnormalized(&mut h_bp, F_LO, F_HI);
-        tap_design::hann::bandstop_unnormalized(&mut h_bs, F_LO, F_HI);
+        tap_design::hann::bandstop_unnormalized(&mut h_bandstop, F_LO, F_HI);
         let m = 4;
         for k in 0..9 {
             let expected = if k == m { 1.0 - h_bp[k] } else { -h_bp[k] };
-            assert_abs_diff_eq!(h_bs[k], expected, epsilon = 1e-12);
+            assert_abs_diff_eq!(h_bandstop[k], expected, epsilon = 1e-12);
         }
     }
 }

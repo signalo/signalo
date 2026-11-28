@@ -623,7 +623,8 @@ mod tests {
         assert_eq!(nco.phase(), 0);
         assert_abs_diff_eq!(sin_sum, 0.0, epsilon = 1.0e-4);
         assert_abs_diff_eq!(cos_sum, 0.0, epsilon = 1.0e-4);
-        assert_abs_diff_eq!(power_sum / SAMPLES as f64, 1.0, epsilon = 1.0e-6);
+        let samples = f64::from(u32::try_from(SAMPLES).expect("sample count fits in u32"));
+        assert_abs_diff_eq!(power_sum / samples, 1.0, epsilon = 1.0e-6);
     }
 
     #[test]
