@@ -58,6 +58,7 @@ Each example is a standalone binary assembled from manual `Source`/`Filter`/`Sin
 | `custom_filter` | Custom `Filter` implementation, step input | `alloc` |
 | `ddc` | NCO mixing, low-pass filtering, decimation | `complex` |
 | `rrc_pulse_shaping` | Root-raised-cosine taps, polyphase interpolation | `default` |
+| `one_euro` | Noise source, One Euro filter vs. exponential moving average, jitter and lag | `default` |
 
 ```sh
 cargo run --example audio_synth --features alloc
