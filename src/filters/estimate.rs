@@ -33,6 +33,7 @@
 //! - [`super::iir::first_order`]: simpler single-pole smoothing without an explicit system model.
 //! - [`super::fir::mean`]: non-recursive smoothing; no internal state model, just a windowed
 //!   average.
+//! - [`super::iir::one_euro`]: adaptive smoothing without a system model.
 
 pub mod alpha_beta;
 

@@ -3,6 +3,71 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 //! A speed-adaptive first-order low-pass filter, the "One Euro" filter.
+//!
+//! [`OneEuro`] smooths a signal sampled at a constant rate and raises its cutoff frequency
+//! as the signal moves faster. This suppresses jitter while the signal is at rest and limits
+//! lag while it is in motion, which suits noisy interactive and sensor input.
+//!
+//! The algorithm is described in Casiez, Roussel, Vogel, 1 Euro Filter: A Simple Speed-based
+//! Low-pass Filter for Noisy Input in Interactive Systems, CHI '12,
+//! DOI 10.1145/2207676.2208639.
+//!
+//! # Equations
+//!
+//! For each input `x`, with `previous` being the previous output:
+//!
+//! ```plain
+//! dx         = (x - previous) * sample_rate
+//! derivative = a_d * dx + (1 - a_d) * derivative
+//! cutoff     = min_cutoff + beta * |derivative|
+//! alpha      = s / (s + 1),    s = 2 * pi * cutoff / sample_rate
+//! y          = alpha * x + (1 - alpha) * previous
+//! ```
+//!
+//! `a_d` is `alpha` evaluated with `derivative_cutoff` in place of `cutoff`.
+//! The first sample passes through unchanged and sets `derivative` to `0`.
+//! The speed `dx` is measured from the previous filtered value rather than the previous input.
+//!
+//! # Comparison with other filters
+//!
+//! [`Mean`](super::exp::mean::Mean) applies a fixed amount of smoothing, so a single setting
+//! leaves it either jittery at rest or laggy in motion.
+//! [`alpha_beta`](crate::filters::estimate::alpha_beta) and
+//! [`kalman`](crate::filters::estimate::kalman) need a motion or noise model of the signal,
+//! while [`OneEuro`] needs none.
+//!
+//! # Tuning
+//!
+//! 1. Set `beta` to `0` and lower `min_cutoff` until the jitter at rest is acceptable.
+//! 2. Raise `beta` until the lag during fast motion is acceptable.
+//!
+//! The useful range of `beta` depends on the units of the signal.
+//!
+//! # Multiple axes
+//!
+//! A filter processes one scalar signal. Use one filter per axis for multi-axis input,
+//! such as a pointer position.
+//!
+//! # Examples
+//!
+//! A constant signal passes through unchanged, up to rounding:
+//!
+//! ```
+//! use signalo::filters::iir::one_euro::{Config, OneEuro};
+//! use signalo::traits::{Filter, WithConfig};
+//!
+//! let mut filter = OneEuro::<f64>::with_config(Config {
+//!     sample_rate: 120.0,
+//!     min_cutoff: 1.0,
+//!     beta: 0.1,
+//!     derivative_cutoff: 1.0,
+//! });
+//!
+//! for _ in 0..10 {
+//!     let output = filter.filter(0.5);
+//!     assert!((output - 0.5).abs() < 1e-6);
+//! }
+//! ```
 
 use num_traits::float::{FloatConst, FloatCore};
 
@@ -24,20 +89,30 @@ pub struct Config<T> {
     pub sample_rate: T,
     /// The cutoff frequency while the signal is at rest, in Hz.
     ///
+    /// Lower it to reduce jitter at rest.
+    ///
     /// Must be finite and positive.
     pub min_cutoff: T,
     /// The increase of the cutoff frequency, in Hz per unit of absolute signal speed
     /// (signal units per second).
     ///
+    /// Raise it to reduce lag in motion.
+    ///
     /// Must be finite and non-negative.
     pub beta: T,
     /// The cutoff frequency of the low-pass filter applied to the speed estimate, in Hz.
+    ///
+    /// The paper uses 1 Hz.
     ///
     /// Must be finite and positive.
     pub derivative_cutoff: T,
 }
 
 /// The One Euro filter's internal state.
+///
+/// Non-finite values supplied through [`FromGuts::from_guts`] or the [`StateMut`] trait
+/// are accepted and propagate like non-finite input. The exception is a `derivative`
+/// paired with a `value` of `None`: the first sample overwrites it with zero.
 #[derive(Clone, Debug)]
 pub struct State<T> {
     /// The previous filtered value, `None` before the first sample.
@@ -47,6 +122,38 @@ pub struct State<T> {
 }
 
 /// A speed-adaptive first-order low-pass filter (the "One Euro" filter).
+///
+/// Inputs are not checked. A `NaN` or infinite input propagates into the output and the
+/// state, and every later output is non-finite until [`Reset::reset`]. An infinite first
+/// sample is returned as is; an infinite input at any later point yields `NaN`.
+///
+/// # Complexity
+///
+/// - **Time per sample:** O(1); fixed number of arithmetic operations with one division.
+/// - **Space:** O(1); stores the configuration, two derived coefficients, an `Option<T>`,
+///   and the speed estimate.
+///
+/// # Examples
+///
+/// ```
+/// use signalo::filters::iir::one_euro::{Config, OneEuro};
+/// use signalo::traits::{Filter, WithConfig};
+///
+/// let mut filter = OneEuro::<f64>::with_config(Config {
+///     sample_rate: 120.0,
+///     min_cutoff: 1.0,
+///     beta: 0.1,
+///     derivative_cutoff: 1.0,
+/// });
+///
+/// // The first sample passes through.
+/// let first = filter.filter(0.0);
+/// assert!((first - 0.0).abs() < 1e-12);
+///
+/// // A step is followed gradually.
+/// let second = filter.filter(1.0);
+/// assert!((second - 0.077_168_715_315_289_86).abs() < 1e-12);
+/// ```
 #[derive(Clone, Debug)]
 pub struct OneEuro<T> {
     config: Config<T>,
@@ -170,6 +277,14 @@ impl<T> HasGuts for OneEuro<T> {
 }
 
 impl<T: FloatCore + FloatConst> FromGuts for OneEuro<T> {
+    /// Assemble a filter from a configuration and a state.
+    ///
+    /// The state is taken as is.
+    ///
+    /// # Panics
+    ///
+    /// Debug builds panic when any [`Config`] field violates its documented requirement.
+    /// Release builds perform no check.
     fn from_guts(guts: Self::Guts) -> Self {
         let (config, state) = guts;
         // The coefficients are a cache of the configuration, so they are always derived from it.
