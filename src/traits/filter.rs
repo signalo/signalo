@@ -112,7 +112,7 @@ pub trait TimeInvariant: ContinuousTime {}
 /// # Background:
 ///
 /// A shift invariant system is the **discrete equivalent of a time-invariant system
-/// (see [`TimeInvariant`](trait.TimeInvariant.html))**, defined such that if `y(n)` is the response of the system to `x(n)`,
+/// (see [`TimeInvariant`])**, defined such that if `y(n)` is the response of the system to `x(n)`,
 /// then `y(n–k)` is the response of the system to `x(n–k)`.
 ///
 /// That is, in a shift-invariant system

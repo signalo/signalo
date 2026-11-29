@@ -156,10 +156,15 @@ impl<T> State<T> {
 /// # Precision
 ///
 /// `T` is the output type, not the working type. It appears only in the return
-/// position of [`Self::sin`], [`Self::cos`], [`Self::sin_cos`], [`Self::phasor`]
-/// and [`Self::phasor_then_step`], while every frequency and phase conversion is
-/// `f32` regardless of it.
+/// position of [`Self::sin`], [`Self::cos`], and [`Self::sin_cos`], while every
+/// frequency and phase conversion is `f32` regardless of it.
 ///
+#[cfg_attr(
+    feature = "complex",
+    doc = "It also appears in the return position of [`Self::phasor`] and"
+)]
+#[cfg_attr(feature = "complex", doc = "[`Self::phasor_then_step`].")]
+#[cfg_attr(feature = "complex", doc = "")]
 /// Phase is an exact 32-bit word, but sine and cosine are approximations bounded
 /// by [`crate::math::phase::MAX_ABS_ERROR`], so `Nco<f64>` widens `f32` values
 /// rather than refining them and is no more accurate than `Nco<f32>`.
@@ -499,10 +504,10 @@ impl<T> Nco<T> {
 
     /// Returns the phasor at the current phase, then advances one sample.
     ///
-    /// The phasor is the one [`Self::phasor`] would return, not the one after the step. This is
-    /// [`Self::phasor`] followed by [`Self::step`], in the order [`Source::source`] uses. Prefer it
+    /// The phasor is the one [`phasor`](Nco::phasor) would return, not the one after the step. This is
+    /// [`phasor`](Nco::phasor) followed by [`Self::step`], in the order [`Source::source`] uses. Prefer it
     /// when derotating a stream, because the two-call form silently produces a stalled oscillator if
-    /// the step is ever missed. Use [`Self::phasor`] when the phase must be read without advancing.
+    /// the step is ever missed. Use [`phasor`](Nco::phasor) when the phase must be read without advancing.
     #[cfg(feature = "complex")]
     #[must_use]
     pub fn phasor_then_step(&mut self) -> crate::complex::Complex<T>

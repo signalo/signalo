@@ -48,7 +48,9 @@ const FRAC_MASK: u32 = (1_u32 << FRAC_BITS) - 1;
 #[allow(clippy::cast_precision_loss)]
 const FRAC_SCALE_RECIP: f32 = 1.0 / ((1_u32 << FRAC_BITS) as f32);
 
-/// Upper bound on the absolute error of [`sin`], [`cos`], [`sin_cos`] and [`phasor`].
+/// Upper bound on the absolute error of [`sin`], [`cos`] and [`sin_cos`].
+///
+/// When the `complex` feature is enabled, the same bound applies to `phasor`.
 ///
 /// About `4.8e-6`. Exposed so a caller choosing between these and a true
 /// `sin`/`cos` can size a tolerance against the bound rather than a copied
