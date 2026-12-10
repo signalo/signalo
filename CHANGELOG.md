@@ -37,7 +37,7 @@ Please make sure to add your changes to the appropriate categories:
 
 ### Fixed
 
-- n/a
+- Fixed `filters::iir::loop_filter::Config::new` panicking for a large damping or bandwidth, where the gain formula overflowed although the gains are finite. Where the formula overflows, or theta is subnormal above unit damping, the gains now come from a normalized form, so they are finite for every finite positive input. Elsewhere they are unchanged
 
 ### Performance
 

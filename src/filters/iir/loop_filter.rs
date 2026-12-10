@@ -69,8 +69,7 @@ where
     ///
     /// # Panics
     ///
-    /// Panics if `loop_bandwidth` or `damping` is not finite or is not positive,
-    /// or if the derived gains are not finite.
+    /// Panics if `loop_bandwidth` or `damping` is not finite or is not positive.
     #[must_use]
     pub fn new(loop_bandwidth: T, damping: T) -> Self {
         assert!(
@@ -88,9 +87,34 @@ where
 
         let theta = loop_bandwidth / (damping + quarter / damping);
         let denominator = T::one() + two * damping * theta + theta * theta;
-        let config = Self {
-            proportional_gain: four * damping * theta / denominator,
-            integral_gain: four * theta * theta / denominator,
+        let proportional_gain = four * damping * theta / denominator;
+        let integral_gain = four * theta * theta / denominator;
+        // The direct form overflows for large parameters, and above unit damping a subnormal
+        // `theta` has lost its precision. The fallback rounds differently, so it serves only there.
+        let config = if proportional_gain.is_finite()
+            && integral_gain.is_finite()
+            && (damping <= T::one() || theta.is_normal())
+        {
+            Self {
+                proportional_gain,
+                integral_gain,
+            }
+        } else {
+            // `damping * theta` from its closed form `Bn / (1 + 1/(4·ζ²))` above unit damping.
+            let damping_theta = if damping > T::one() {
+                loop_bandwidth / (T::one() + quarter / (damping * damping))
+            } else {
+                damping * theta
+            };
+            // Dividing the numerators and the denominator by their largest term keeps every
+            // intermediate finite.
+            let largest = damping_theta.max(theta).max(T::one());
+            let denominator =
+                T::one() / largest + two * (damping_theta / largest) + theta * (theta / largest);
+            Self {
+                proportional_gain: four * (damping_theta / largest) / denominator,
+                integral_gain: four * (theta / largest) * (theta / denominator),
+            }
         };
         assert!(
             config.proportional_gain.is_finite() && config.integral_gain.is_finite(),
@@ -300,6 +324,49 @@ mod tests {
 
         assert_abs_diff_eq!(config.proportional_gain, 0.026_313_48, epsilon = 1e-8);
         assert_abs_diff_eq!(config.integral_gain, 0.000_350_846_4, epsilon = 1e-10);
+    }
+
+    #[test]
+    fn config_keeps_gains_finite_at_extreme_damping() {
+        // A large damping drives the gains to `Kp = 4·Bn / (1 + 2·Bn)` and `Ki = 0`, also at a
+        // narrow bandwidth, and a tiny one drives both to zero.
+        for bandwidth in [0.01_f32, 1.0e-8] {
+            let config = Config::new(bandwidth, f32::MAX);
+            let expected = 4.0 * bandwidth / (1.0 + 2.0 * bandwidth);
+            assert_abs_diff_eq!(
+                config.proportional_gain,
+                expected,
+                epsilon = 1e-6 * expected
+            );
+            assert_abs_diff_eq!(config.integral_gain, 0.0);
+        }
+        // Subnormal gains keep their values, from a normal and from a subnormal theta.
+        assert_eq!(
+            Config::new(0.01_f32, 1.0e-22).proportional_gain,
+            f32::from_bits(1)
+        );
+        assert_eq!(
+            Config::new(f32::from_bits(1), 0.5).proportional_gain,
+            f32::from_bits(2)
+        );
+        // The largest bandwidth at the smallest damping still gives zero gains.
+        let config = Config::new(f32::MAX, f32::from_bits(1));
+        assert_eq!((config.proportional_gain, config.integral_gain), (0.0, 0.0));
+        // Large bandwidths keep finite gains, `Kp = 4·ζθ / (1 + 2·ζθ + θ²)` and
+        // `Ki = 4·θ² / (1 + 2·ζθ + θ²)`, at any damping.
+        let config = Config::new(1.0e38_f32, f32::MAX);
+        assert_abs_diff_eq!(config.proportional_gain, 2.0, epsilon = 1e-6);
+        assert_abs_diff_eq!(config.integral_gain, 1.73e-39, epsilon = 1e-41);
+        for damping in [f32::from_bits(1), 0.5, 1.0, f32::MAX] {
+            let config = Config::new(f32::MAX, damping);
+            assert!(config.proportional_gain.is_finite() && config.integral_gain.is_finite());
+            assert!(config.integral_gain <= 4.0);
+        }
+        for damping in [f32::MIN_POSITIVE, 1.0e-45] {
+            let config = Config::new(0.01_f32, damping);
+            assert_abs_diff_eq!(config.proportional_gain, 0.0, epsilon = 1e-30);
+            assert_abs_diff_eq!(config.integral_gain, 0.0, epsilon = 1e-30);
+        }
     }
 
     #[test]
