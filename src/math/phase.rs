@@ -188,14 +188,15 @@ pub fn phase_step_from_turns_per_sample(turns_per_sample: f32) -> i32 {
 /// Folds and scales turns per sample without checking it.
 ///
 /// Split out so each public entry point keeps its own documented panic contract.
-/// [`phase_step_from_frequency`] accepts finite inputs whose ratio overflows, and folding an infinite
-/// rate yields `NaN`, which casts to a step of zero.
-#[allow(clippy::cast_possible_truncation)]
+/// [`phase_step_from_frequency`] accepts finite inputs whose ratio overflows, and an infinite rate or
+/// a `NaN` gives a step of zero.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn phase_step_from_turns_per_sample_unchecked(turns_per_sample: f32) -> i32 {
-    let folded = turns_per_sample - FloatCore::floor(turns_per_sample + 0.5);
-    // Truncated towards zero, which is what [`phase_step_from_frequency`] has always done. Every
-    // spelling of a rate reduces to this one, so they all agree exactly.
-    FloatCore::trunc(folded * PHASE_WORDS_PER_TURN) as i32
+    // Dropping the whole turns and scaling by a power of two are both exact, so the only rounding is
+    // the truncation towards zero.
+    let words = FloatCore::fract(turns_per_sample) * PHASE_WORDS_PER_TURN;
+    // The magnitude is below one turn, so it fits in a `u32`. The cast of the wrong sign gives zero.
+    (words as u32).wrapping_sub(-words as u32).cast_signed()
 }
 
 /// Converts radians per sample to a signed phase step.
@@ -237,8 +238,8 @@ pub fn radians_per_sample_from_phase_step(phase_step: i32) -> f32 {
 /// Panics if either input is not finite or `sample_rate_hz <= 0`.
 ///
 /// A finite pair whose ratio overflows does not panic. `is_finite` on the
-/// arguments does not imply a finite ratio, and folding an infinite rate yields
-/// `NaN`, which casts to a step of zero. Routing this through
+/// arguments does not imply a finite ratio, and an infinite rate gives a step of
+/// zero. Routing this through
 /// [`phase_step_from_turns_per_sample`] instead would panic there, so the
 /// unchecked fold is deliberate rather than an oversight.
 #[must_use]
@@ -527,7 +528,7 @@ mod tests {
         assert_eq!(phase_step_from_frequency(7.3, 48_000.0), 653_192);
         assert_eq!(phase_step_from_frequency(-7.3, 48_000.0), -653_192);
         assert_eq!(phase_step_from_frequency(250.0, 1000.0), 0x4000_0000);
-        // Both inputs are finite but their ratio overflows, which folds to `NaN` and casts to zero.
+        // Both inputs are finite but their ratio overflows, which gives a step of zero.
         // Pinned because routing this through the checked helper would panic instead, and the
         // documented contract promises a panic only for a non-finite input.
         assert_eq!(phase_step_from_frequency(3.0e38, 1.0e-38), 0);
@@ -596,6 +597,17 @@ mod tests {
             0.25,
             epsilon = EPS
         );
+    }
+
+    #[test]
+    fn turns_convert_exactly_next_to_half_a_turn_and_at_many_turns() {
+        // The largest `f32` below half a turn stays below it, `0.5 - 2^-25` turns.
+        assert_eq!(phase_step_from_turns_per_sample(0.499_999_97), 0x7FFF_FF80);
+        // From `2^23` on, every `f32` is a whole number of turns.
+        for turns in [8_388_609.0, 16_777_215.0, 1.0e20, f32::MAX] {
+            assert_eq!(phase_step_from_turns_per_sample(turns), 0, "{turns}");
+            assert_eq!(phase_step_from_turns_per_sample(-turns), 0, "-{turns}");
+        }
     }
 
     #[test]

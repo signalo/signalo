@@ -37,7 +37,7 @@ Please make sure to add your changes to the appropriate categories:
 
 ### Fixed
 
-- n/a
+- Fixed the conversions from turns, radians and frequencies to phase words and steps in `math::phase` and `Nco`, which were half a turn off when the `f32` turns were an odd whole number from `2^23` to `2^24` of either sign, and slightly off just below half a turn
 
 ### Performance
 
