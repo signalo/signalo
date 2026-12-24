@@ -67,9 +67,7 @@ impl<T> Config<T> {
 
     /// Creates a config from a phase step in turns per sample.
     ///
-    /// # Panics
-    ///
-    /// Panics if `turns_per_sample` is not finite.
+    /// A rate that is not finite gives a step of zero.
     #[must_use]
     pub fn from_turns_per_sample(turns_per_sample: f32) -> Self {
         Self {
@@ -80,9 +78,7 @@ impl<T> Config<T> {
 
     /// Creates a config from a phase step in radians per sample.
     ///
-    /// # Panics
-    ///
-    /// Panics if `radians_per_sample` is not finite.
+    /// A rate that is not finite gives a step of zero.
     #[must_use]
     pub fn from_radians_per_sample(radians_per_sample: f32) -> Self {
         Self {
@@ -240,18 +236,14 @@ impl<T> Nco<T> {
 
     /// Sets the phase step from turns per sample.
     ///
-    /// # Panics
-    ///
-    /// Panics if `turns_per_sample` is not finite.
+    /// A rate that is not finite gives a step of zero.
     pub fn set_turns_per_sample(&mut self, turns_per_sample: f32) {
         self.config.phase_step = Self::phase_step_from_turns_per_sample(turns_per_sample);
     }
 
     /// Sets the phase step from radians per sample.
     ///
-    /// # Panics
-    ///
-    /// Panics if `radians_per_sample` is not finite.
+    /// A rate that is not finite gives a step of zero.
     pub fn set_radians_per_sample(&mut self, radians_per_sample: f32) {
         self.config.phase_step = Self::phase_step_from_radians_per_sample(radians_per_sample);
     }
@@ -353,9 +345,7 @@ impl<T> Nco<T> {
     /// Turns per sample is the same quantity as a normalized frequency in cycles per sample, so a
     /// carrier offset measured that way needs no conversion.
     ///
-    /// # Panics
-    ///
-    /// Panics if `turns_per_sample` is not finite.
+    /// A rate that is not finite gives a step of zero.
     #[must_use]
     pub fn from_turns_per_sample(turns_per_sample: f32) -> Self {
         Self::from_phase_step(Self::phase_step_from_turns_per_sample(turns_per_sample))
@@ -367,9 +357,7 @@ impl<T> Nco<T> {
     /// normalized frequency in cycles per sample is already turns per sample. Steps outside the
     /// Nyquist interval of half a turn per sample fold and alias, as with [`Self::from_frequency`].
     ///
-    /// # Panics
-    ///
-    /// Panics if either input is not finite.
+    /// An input that is not finite counts as zero.
     #[must_use]
     pub fn from_turns(phase_turns: f32, turns_per_sample: f32) -> Self {
         Self::new(
@@ -386,9 +374,7 @@ impl<T> Nco<T> {
 
     /// Converts a phase in turns to a wrapping full-turn phase word.
     ///
-    /// # Panics
-    ///
-    /// Panics if `turns` is not finite.
+    /// A phase that is not finite gives phase zero.
     #[must_use]
     pub fn phase_word_from_turns(turns: f32) -> u32 {
         math::phase::phase_word_from_turns(turns)
@@ -402,9 +388,7 @@ impl<T> Nco<T> {
     /// [`Self::phase_step_from_radians_per_sample`] divides by `2π`. Rates outside the Nyquist interval of
     /// half a turn per sample fold and alias.
     ///
-    /// # Panics
-    ///
-    /// Panics if `turns_per_sample` is not finite.
+    /// A rate that is not finite gives a step of zero.
     #[must_use]
     #[allow(clippy::cast_possible_truncation)]
     pub fn phase_step_from_turns_per_sample(turns_per_sample: f32) -> i32 {
@@ -425,9 +409,7 @@ impl<T> Nco<T> {
     /// Steps outside the Nyquist interval of `π` radians per sample fold and alias, as with
     /// [`Self::from_frequency`].
     ///
-    /// # Panics
-    ///
-    /// Panics if either input is not finite.
+    /// An input that is not finite counts as zero.
     #[must_use]
     pub fn from_radians(phase_radians: f32, radians_per_sample: f32) -> Self {
         Self::new(
@@ -459,9 +441,7 @@ impl<T> Nco<T> {
     /// One turn is `2π` radians, so any finite input folds into the single turn the phase word
     /// represents.
     ///
-    /// # Panics
-    ///
-    /// Panics if `radians` is not finite.
+    /// A phase that is not finite gives phase zero.
     #[must_use]
     pub fn phase_word_from_radians(radians: f32) -> u32 {
         math::phase::phase_word_from_radians(radians)
@@ -472,9 +452,7 @@ impl<T> Nco<T> {
     /// Rates outside the Nyquist interval of `π` radians per sample fold modulo `2π` and
     /// alias, as with [`Self::phase_step_from_frequency`].
     ///
-    /// # Panics
-    ///
-    /// Panics if `radians_per_sample` is not finite.
+    /// A rate that is not finite gives a step of zero.
     #[must_use]
     pub fn phase_step_from_radians_per_sample(radians_per_sample: f32) -> i32 {
         math::phase::phase_step_from_radians_per_sample(radians_per_sample)
