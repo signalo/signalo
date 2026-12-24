@@ -28,8 +28,6 @@
 //! including a rate in Hz, which divides by a sample rate to reach turns per
 //! sample.
 
-use num_traits::float::FloatCore;
-
 /// Phase words in one full turn, which is the scale between turns and a phase word or step.
 ///
 /// Deliberately `f32` rather than an integer phase word like [`QUARTER_TURN`]: a full turn is `2^32`,
@@ -111,9 +109,8 @@ pub fn phasor(phase: u32) -> crate::complex::Complex32 {
 /// caller holds an angle rather than a phase word. It replaces a `sin`/`cos` pair with a table lookup,
 /// so it trades [`MAX_ABS_ERROR`] of accuracy for having no transcendental call to make.
 ///
-/// # Panics
-///
-/// Panics if `radians` is not finite.
+/// That bound covers the table. Dividing by `2π` rounds too, by more the larger the angle. A phase that
+/// is not finite gives the phasor at phase zero.
 #[cfg(feature = "complex")]
 #[must_use]
 #[inline]
@@ -123,12 +120,10 @@ pub fn phasor_from_radians(radians: f32) -> crate::complex::Complex32 {
 
 /// Converts a phase in turns to a wrapping full-turn phase word.
 ///
-/// # Panics
-///
-/// Panics if `turns` is not finite.
+/// A phase that is not finite gives phase zero.
 #[must_use]
+#[inline]
 pub fn phase_word_from_turns(turns: f32) -> u32 {
-    assert!(turns.is_finite(), "phase: turns must be finite");
     // Folding through the signed step keeps a small negative phase small, which folding through
     // `[0, 1)` turns would not: at `f32` precision a tiny negative value becomes exactly one turn.
     phase_step_from_turns_per_sample(turns).cast_unsigned()
@@ -137,14 +132,10 @@ pub fn phase_word_from_turns(turns: f32) -> u32 {
 /// Converts a phase in radians to a wrapping full-turn phase word.
 ///
 /// One turn is `2π` radians, so any finite input folds into the single turn the phase word
-/// represents.
-///
-/// # Panics
-///
-/// Panics if `radians` is not finite.
+/// represents. A phase that is not finite gives phase zero.
 #[must_use]
+#[inline]
 pub fn phase_word_from_radians(radians: f32) -> u32 {
-    assert!(radians.is_finite(), "phase: radians must be finite");
     phase_word_from_turns(radians / core::f32::consts::TAU)
 }
 
@@ -172,41 +163,33 @@ pub fn radians_from_phase_word(phase: u32) -> f32 {
 /// [`phase_step_from_radians_per_sample`] divides by `2π`. Rates outside the Nyquist interval of
 /// half a turn per sample fold and alias.
 ///
-/// # Panics
-///
-/// Panics if `turns_per_sample` is not finite.
+/// The step is exact for the given `f32`, truncated towards zero. A rate that is not finite gives a
+/// step of zero.
 #[must_use]
+#[inline]
+#[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
 pub fn phase_step_from_turns_per_sample(turns_per_sample: f32) -> i32 {
-    assert!(
-        turns_per_sample.is_finite(),
-        "phase: turns per sample must be finite"
-    );
+    /// Every finite `f32` of at least this magnitude is a whole number of turns.
+    const WHOLE_TURNS: f32 = (1_u32 << 23) as f32;
 
-    phase_step_from_turns_per_sample_unchecked(turns_per_sample)
-}
-
-/// Folds and scales turns per sample without checking it.
-///
-/// Split out so each public entry point keeps its own documented panic contract.
-/// [`phase_step_from_frequency`] accepts finite inputs whose ratio overflows, and folding an infinite
-/// rate yields `NaN`, which casts to a step of zero.
-#[allow(clippy::cast_possible_truncation)]
-fn phase_step_from_turns_per_sample_unchecked(turns_per_sample: f32) -> i32 {
-    let folded = turns_per_sample - FloatCore::floor(turns_per_sample + 0.5);
-    // Truncated towards zero, which is what [`phase_step_from_frequency`] has always done. Every
-    // spelling of a rate reduces to this one, so they all agree exactly.
-    FloatCore::trunc(folded * PHASE_WORDS_PER_TURN) as i32
+    if turns_per_sample.abs() < WHOLE_TURNS {
+        // Taking out the whole half turns is exact, and leaves less than one of either sign, which
+        // fits in an `i32` once scaled. An odd number of them flips the top bit.
+        let half_turns = turns_per_sample * 2.0;
+        let whole = half_turns as i32;
+        let rest = half_turns - whole as f32;
+        ((rest * (PHASE_WORDS_PER_TURN / 2.0)) as i32) ^ (whole << 31)
+    } else {
+        0
+    }
 }
 
 /// Converts radians per sample to a signed phase step.
 ///
 /// Rates outside the Nyquist interval of `π` radians per sample fold modulo `2π` and alias, as with
-/// [`phase_step_from_frequency`].
-///
-/// # Panics
-///
-/// Panics if `radians_per_sample` is not finite.
+/// [`phase_step_from_frequency`]. A rate that is not finite gives a step of zero.
 #[must_use]
+#[inline]
 pub fn phase_step_from_radians_per_sample(radians_per_sample: f32) -> i32 {
     phase_step_from_turns_per_sample(radians_per_sample / core::f32::consts::TAU)
 }
@@ -236,11 +219,7 @@ pub fn radians_per_sample_from_phase_step(phase_step: i32) -> f32 {
 ///
 /// Panics if either input is not finite or `sample_rate_hz <= 0`.
 ///
-/// A finite pair whose ratio overflows does not panic. `is_finite` on the
-/// arguments does not imply a finite ratio, and folding an infinite rate yields
-/// `NaN`, which casts to a step of zero. Routing this through
-/// [`phase_step_from_turns_per_sample`] instead would panic there, so the
-/// unchecked fold is deliberate rather than an oversight.
+/// A finite pair whose ratio overflows gives a step of zero.
 #[must_use]
 pub fn phase_step_from_frequency(frequency_hz: f32, sample_rate_hz: f32) -> i32 {
     assert!(frequency_hz.is_finite(), "phase: frequency must be finite");
@@ -250,9 +229,7 @@ pub fn phase_step_from_frequency(frequency_hz: f32, sample_rate_hz: f32) -> i32 
     );
     assert!(sample_rate_hz > 0.0, "phase: sample rate must be > 0");
 
-    // Deliberately the unchecked form: a finite pair whose ratio overflows must keep returning zero
-    // rather than start panicking.
-    phase_step_from_turns_per_sample_unchecked(frequency_hz / sample_rate_hz)
+    phase_step_from_turns_per_sample(frequency_hz / sample_rate_hz)
 }
 
 /// Converts a signed phase step to frequency in Hz.
@@ -527,9 +504,7 @@ mod tests {
         assert_eq!(phase_step_from_frequency(7.3, 48_000.0), 653_192);
         assert_eq!(phase_step_from_frequency(-7.3, 48_000.0), -653_192);
         assert_eq!(phase_step_from_frequency(250.0, 1000.0), 0x4000_0000);
-        // Both inputs are finite but their ratio overflows, which folds to `NaN` and casts to zero.
-        // Pinned because routing this through the checked helper would panic instead, and the
-        // documented contract promises a panic only for a non-finite input.
+        // Both inputs are finite but their ratio overflows, which gives a step of zero.
         assert_eq!(phase_step_from_frequency(3.0e38, 1.0e-38), 0);
     }
 
@@ -596,6 +571,32 @@ mod tests {
             0.25,
             epsilon = EPS
         );
+    }
+
+    #[test]
+    fn turns_convert_exactly_next_to_half_a_turn_and_at_many_turns() {
+        // The largest `f32` below half a turn stays below it, `0.5 - 2^-25` turns.
+        assert_eq!(phase_step_from_turns_per_sample(0.499_999_97), 0x7FFF_FF80);
+        assert_eq!(
+            phase_step_from_turns_per_sample(-0.499_999_97),
+            -0x7FFF_FF80
+        );
+        // The last `f32` with a fraction, then whole turns.
+        assert_eq!(phase_step_from_turns_per_sample(8_388_607.5), i32::MIN);
+        for turns in [8_388_607.0, 8_388_609.0, 16_777_215.0, 1.0e20, f32::MAX] {
+            assert_eq!(phase_step_from_turns_per_sample(turns), 0, "{turns}");
+            assert_eq!(phase_step_from_turns_per_sample(-turns), 0, "-{turns}");
+        }
+    }
+
+    #[test]
+    fn phases_and_rates_that_are_not_finite_convert_to_zero() {
+        for value in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            assert_eq!(phase_word_from_turns(value), 0, "{value}");
+            assert_eq!(phase_word_from_radians(value), 0, "{value}");
+            assert_eq!(phase_step_from_turns_per_sample(value), 0, "{value}");
+            assert_eq!(phase_step_from_radians_per_sample(value), 0, "{value}");
+        }
     }
 
     #[test]
